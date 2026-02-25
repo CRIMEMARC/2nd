@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2nd</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ── ROPE / CRACKER STYLES ── */
+    #rope-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 10px;
+      position: relative;
+      z-index: 10;
+      cursor: grab;
+      user-select: none;
+    }
+
+    #rope-label {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(255,200,230,0.8);
+      letter-spacing: 0.12em;
+      margin-bottom: 4px;
+      animation: labelBlink 1.4s ease-in-out infinite;
+    }
+    @keyframes labelBlink {
+      0%,100%{ opacity:0.6; } 50%{ opacity:1; }
+    }
+
+    #rope-cracker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.15s;
+    }
+
+    /* cracker top knot */
+    .cracker-knot {
+      width: 28px; height: 14px;
+      background: linear-gradient(135deg, #ff4d8d, #ff85b3);
+      border-radius: 50% 50% 0 0;
+      border: 2px solid rgba(255,255,255,0.4);
+      box-shadow: 0 0 10px rgba(255,77,141,0.6);
+    }
+
+    /* the rope itself */
+    #rope-visual {
+      width: 6px;
+      height: 60px;
+      background: repeating-linear-gradient(
+        to bottom,
+        #ff4d8d 0px, #ff85b3 8px,
+        #c2006a 8px, #ff4d8d 16px
+      );
+      border-radius: 3px;
+      box-shadow: 0 0 8px rgba(255,77,141,0.5);
+      transition: height 0.1s;
+      position: relative;
+    }
+
+    /* ring at bottom to pull */
+    .cracker-ring {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 4px solid #ff4d8d;
+      background: radial-gradient(circle at 40% 35%, rgba(255,180,210,0.7), rgba(255,77,141,0.4));
+      box-shadow: 0 0 16px rgba(255,77,141,0.7), 0 2px 8px rgba(0,0,0,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      cursor: grab;
+      animation: ringPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes ringPulse {
+      0%,100%{ box-shadow: 0 0 14px rgba(255,77,141,0.6); transform: scale(1); }
+      50%    { box-shadow: 0 0 28px rgba(255,77,141,1); transform: scale(1.08); }
+    }
+
+    /* pulled state */
+    #rope-cracker.pulling .cracker-ring { cursor: grabbing; }
+
+    /* POP overlay */
+    #cracker-pop {
+      display: none;
+      position: fixed; inset: 0;
+      z-index: 100;
+      background: rgba(10,0,20,0.92);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.4s cubic-bezier(.34,1.28,.64,1) forwards;
+    }
+    #cracker-pop.show { display: flex; }
+    @keyframes popIn {
+      0%{ opacity:0; transform: scale(0.8); }
+      100%{ opacity:1; transform: scale(1); }
+    }
+
+    #pop-burst {
+      font-size: 4rem;
+      margin-bottom: 12px;
+      animation: burstSpin 0.6s ease forwards;
+    }
+    @keyframes burstSpin {
+      0%{ transform: scale(0) rotate(-180deg); opacity:0; }
+      100%{ transform: scale(1) rotate(0deg); opacity:1; }
+    }
+
+    #pop-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.8rem, 6vw, 3rem);
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255,100,180,0.9);
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    /* VIDEO CONTAINER */
+    #video-wrapper {
+      position: relative;
+      width: min(90vw, 480px);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid rgba(255,77,141,0.6);
+      box-shadow: 0 0 40px rgba(255,77,141,0.5), 0 8px 32px rgba(0,0,0,0.6);
+    }
+
+    #surprise-video {
+      width: 100%;
+      display: block;
+      background: #000;
+    }
+
+    #close-pop {
+      margin-top: 20px;
+      padding: 10px 28px;
+      background: linear-gradient(135deg, #ff4d8d, #c2006a);
+      border: none;
+      border-radius: 999px;
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255,77,141,0.5);
+      transition: transform 0.15s;
+    }
+    #close-pop:hover { transform: scale(1.05); }
+
+    /* confetti burst from cracker */
+    .cracker-confetti {
+      position: fixed;
+      pointer-events: none;
+      z-index: 99;
+      animation: crackerCf linear forwards;
+    }
+    @keyframes crackerCf {
+      0%{ transform: translate(0,0) rotate(0deg); opacity:1; }
+      100%{ transform: translate(var(--tx),var(--ty)) rotate(720deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ SCREEN 1 : Catch the flying letters ══ -->
+  <div id="screen1" class="screen active">
+    <div id="bg-particles"></div>
+
+    <div class="top-ui">
+      <p class="hint-bubble">✨ Tap the numbers 1 → 17 in order! ✨</p>
+      <div class="next-wrap">
+        Tap next → <span id="next-display">1</span>
+      </div>
+    </div>
+
+    <div id="cup-area">
+      <div id="cup-label-row"></div>
+      <div class="cup-drawing">
+        <div class="cup-top"></div>
+        <div class="cup-body">
+          <span class="cup-icon">💕</span>
+          <div class="cup-shine"></div>
+        </div>
+        <div class="cup-foot"></div>
+      </div>
+    </div>
+
+    <div id="letters-field"></div>
+    <div id="catch-pop"></div>
+  </div>
+
+  <!-- ══ SCREEN 2 : Surprise reveal ══ -->
+  <div id="screen2" class="screen">
+    <div id="confetti-container"></div>
+    <div class="reveal-card">
+      <div class="r-hearts-top">💕 💖 💕</div>
+      <div class="r-rose">🌹</div>
+      <h1 class="r-title">Happy 2nd<br>Monthsary!</h1>
+      <p class="r-sub">I Love Youuu My Time fly so fasttt celebrate natas atoa 2nd Monthsary<br>Thank you always for being with me I hope u will stay bisan sometimes magkalisudd hehe
+         i really love you and don't forget That and i will be always supporting you💗</p>
+      <div class="r-line"></div>
+      <p class="r-msg">“Happy 2nd Monthsary, my love! 💖 Two months down, and a lifetime to go. I’m so grateful to share this beautiful journey with you. Let’s keep making memories together. I love you so, so much!”<br>Here's to forever, my love. 🥂</p>
+      <div class="r-hearts-bot">💖 💗 💖 💗 💖</div>
+
+      <!-- ── ROPE PULL SECTION ── -->
+      <div id="rope-section">
+        <p id="rope-label">🎊 PULL FOR A SURPRISE 🎊</p>
+        <div id="rope-cracker">
+          <div class="cracker-knot"></div>
+          <div id="rope-visual"></div>
+          <div class="cracker-ring">🎀</div>
+        </div>
+      </div>
+
+    </div>
+    <span class="balloon b-left">🎈</span>
+    <span class="balloon b-right">🎈</span>
+  </div>
+
+  <!-- ══ CRACKER POP / VIDEO OVERLAY ══ -->
+  <div id="cracker-pop">
+    <div id="pop-burst">🎊✨🎉</div>
+    <p id="pop-title">Happy 2nd Monthsary My 💕</p>
+    <div id="video-wrapper">
+      <!--
+        ★ REPLACE "your-video.mp4" with the actual filename of your saved video.
+        ★ Place the video file in the same folder as index.html.
+        ★ Supports mp4, webm, mov.
+      -->
+      <video id="surprise-video" controls playsinline>
+        <source src="IMAGES/2nd.mp4" type="video/mp4" />
+        Your browser does not support video.
+      </video>
+    </div>
+    <button id="close-pop">Close 💗</button>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    /* ══════════════════════════════════════════
+       ROPE PULL MECHANIC
+    ══════════════════════════════════════════ */
+    (() => {
+      const ropeSection = document.getElementById('rope-section');
+      const ropeCracker = document.getElementById('rope-cracker');
+      const ropeVisual  = document.getElementById('rope-visual');
+      const crackerPop  = document.getElementById('cracker-pop');
+      const closeBtn    = document.getElementById('close-pop');
+      const video       = document.getElementById('surprise-video');
+
+      let isDragging  = false;
+      let startY      = 0;
+      let pullDist    = 0;
+      const MAX_PULL  = 90;   // px to trigger
+      const BASE_H    = 60;   // rope base height px
+
+      function getY(e) {
+        return e.touches ? e.touches[0].clientY : e.clientY;
+      }
+
+      function onStart(e) {
+        isDragging = true;
+        startY = getY(e);
+        ropeCracker.classList.add('pulling');
+        e.preventDefault();
+      }
+
+      function onMove(e) {
+        if (!isDragging) return;
+        pullDist = Math.max(0, getY(e) - startY);
+        const clamped = Math.min(pullDist, MAX_PULL);
+        ropeVisual.style.height = (BASE_H + clamped) + 'px';
+        // slight tilt for feel
+        ropeCracker.style.transform = `translateY(${clamped * 0.4}px)`;
+        e.preventDefault();
+      }
+
+      function onEnd(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        ropeCracker.classList.remove('pulling');
+
+        if (pullDist >= MAX_PULL * 0.75) {
+          // ✅ Pulled enough — CRACK!
+          triggerCracker();
+        } else {
+          // snap back
+          ropeVisual.style.height = BASE_H + 'px';
+          ropeCracker.style.transform = '';
+        }
+        pullDist = 0;
+      }
+
+      // Attach events
+      ropeSection.addEventListener('mousedown',  onStart, { passive: false });
+      ropeSection.addEventListener('touchstart', onStart, { passive: false });
+      window.addEventListener('mousemove',  onMove,  { passive: false });
+      window.addEventListener('touchmove',  onMove,  { passive: false });
+      window.addEventListener('mouseup',    onEnd);
+      window.addEventListener('touchend',   onEnd);
+
+      function triggerCracker() {
+        // Burst confetti from cracker position
+        const rect = ropeCracker.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top;
+        spawnCrackerConfetti(cx, cy);
+
+        // Hide rope, show pop
+        ropeSection.style.display = 'none';
+        setTimeout(() => {
+          crackerPop.classList.add('show');
+          video.play().catch(() => {}); // auto-play (may need user gesture – click play if blocked)
+        }, 300);
+      }
+
+      function spawnCrackerConfetti(cx, cy) {
+        const colors = ['#ff6fa0','#ffb3cc','#fff','#ffd6e7','#ff1493','#ffc0cb','#ffe4f0','#c2006a'];
+        for (let i = 0; i < 60; i++) {
+          const el = document.createElement('div');
+          el.className = 'cracker-confetti';
+          const angle = (Math.random() * 360) * (Math.PI / 180);
+          const dist  = 80 + Math.random() * 180;
+          el.style.setProperty('--tx', (Math.cos(angle) * dist) + 'px');
+          el.style.setProperty('--ty', (Math.sin(angle) * dist - 80) + 'px');
+          el.style.left = cx + 'px';
+          el.style.top  = cy + 'px';
+          el.style.width  = (Math.random() * 8 + 4) + 'px';
+          el.style.height = (Math.random() * 8 + 4) + 'px';
+          el.style.borderRadius = Math.random() > 0.4 ? '50%' : '2px';
+          el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          el.style.animationDuration = (0.6 + Math.random() * 0.8) + 's';
+          document.body.appendChild(el);
+          el.addEventListener('animationend', () => el.remove());
+        }
+      }
+
+      // Close button
+      closeBtn.addEventListener('click', () => {
+        video.pause();
+        video.currentTime = 0;
+        crackerPop.classList.remove('show');
+        // show rope again so she can replay
+        ropeSection.style.display = 'flex';
+        ropeVisual.style.height   = BASE_H + 'px';
+        ropeCracker.style.transform = '';
+      });
+
+    })();
+  </script>
+</body>
+</html>
